@@ -36,6 +36,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 11. Magnetic Buttons
     initMagneticButtons();
+
+    // 12. PWA Service Worker Registration
+    initServiceWorker();
 });
 
 /* =========================================================================
@@ -72,9 +75,14 @@ function initLoader() {
             if (typeof gsap !== 'undefined') {
                 const tl = gsap.timeline();
                 
-                tl.to(heroLogo, { opacity: 1, scale: 1, duration: 1, ease: 'power4.out' })
-                  .to(heroHeadline, { opacity: 1, y: 0, duration: 1.2, ease: 'power4.out' }, '-=0.6')
-                  .to(heroSubheading, { opacity: 1, y: 0, duration: 1.0, ease: 'power3.out' }, '-=0.8')
+                if (heroLogo) {
+                    tl.to(heroLogo, { opacity: 1, scale: 1, duration: 1, ease: 'power4.out' })
+                      .to(heroHeadline, { opacity: 1, y: 0, duration: 1.2, ease: 'power4.out' }, '-=0.6');
+                } else {
+                    tl.to(heroHeadline, { opacity: 1, y: 0, duration: 1.2, ease: 'power4.out' });
+                }
+                
+                tl.to(heroSubheading, { opacity: 1, y: 0, duration: 1.0, ease: 'power3.out' }, '-=0.8')
                   .to(heroButtons, { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }, '-=0.6');
             } else {
                 // Fallback without GSAP
@@ -1048,4 +1056,21 @@ function initMagneticButtons() {
             }
         });
     });
+}
+
+/* =========================================================================
+ * 12. PWA Service Worker Registration
+ * ========================================================================= */
+function initServiceWorker() {
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js')
+                .then(reg => {
+                    console.log('Service Worker registered successfully with scope:', reg.scope);
+                })
+                .catch(err => {
+                    console.error('Service Worker registration failed:', err);
+                });
+        });
+    }
 }
