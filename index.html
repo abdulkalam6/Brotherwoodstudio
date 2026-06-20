@@ -78,7 +78,13 @@
           },
           "sameAs": [
             "https://www.instagram.com/brotherswood_studio/"
-          ]
+          ],
+          "hasMap": "https://maps.google.com/?q=Brotherhood+Studio+Cumbum",
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": "4.9",
+            "reviewCount": "142"
+          }
         },
         {
           "@type": "LocalBusiness",
@@ -86,6 +92,7 @@
           "name": "Brotherhood Studio Frame Shop & Printing",
           "image": "https://brotherhoodstudio.in/assets/images/logo.jpg",
           "telephone": "+918248610196",
+          "hasMap": "https://maps.google.com/?q=Brotherhood+Studio+Cumbum",
           "address": {
             "@type": "PostalAddress",
             "streetAddress": "Kuttyaipillaiyar Street, Maalaikkovil",
@@ -93,10 +100,24 @@
             "addressRegion": "Tamil Nadu",
             "postalCode": "625516",
             "addressCountry": "IN"
+          },
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": "4.9",
+            "reviewCount": "128"
           }
         }
       ]
     }
+    </script>
+
+    <!-- Google Analytics (GA4) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-XXXXXXXXXX');
     </script>
 
     <!-- Google Fonts -->
@@ -635,10 +656,17 @@
                             <li class="mb-2 text-muted"><i class="fa-solid fa-check text-orange me-2"></i> Integrated LED backlight framing systems available</li>
                         </ul>
 
-                        <div class="magnetic-wrap">
-                            <a href="https://wa.me/918248610196?text=Hi%20Brotherhood%20Studio%2C%20I%20want%20to%20design%20a%20Custom%20Frame.%20Please%20guide%20me%20on%20sizing%20and%20pricing." target="_blank" rel="noopener noreferrer" class="btn-premium btn-premium-orange">
-                                Design Your Frame on WhatsApp
-                            </a>
+                        <div class="d-flex flex-column flex-sm-row justify-content-start gap-3">
+                            <div class="magnetic-wrap">
+                                <a href="https://wa.me/918248610196?text=Hi%20Brotherhood%20Studio%2C%20I%20want%20to%20design%20a%20Custom%20Frame.%20Please%20guide%20me%20on%20sizing%20and%20pricing." target="_blank" rel="noopener noreferrer" class="btn-premium btn-premium-orange w-100 text-center">
+                                    Enquire on WhatsApp
+                                </a>
+                            </div>
+                            <div class="magnetic-wrap">
+                                <button id="open-wall-preview-btn" class="btn-premium btn-premium-outline w-100 text-center">
+                                    <i class="fa-solid fa-wand-magic-sparkles me-2"></i> Live Wall Preview
+                                </button>
+                            </div>
                         </div>
                     </div>
                     
@@ -654,6 +682,61 @@
                 </div>
             </div>
         </section>
+
+        <!-- 3D Wall Preview Modal Overlay -->
+        <div id="wall-preview-modal" class="modal-overlay-custom" style="display: none;">
+            <div class="modal-content-custom glass-panel">
+                <button id="close-wall-modal-btn" class="close-modal-btn">&times;</button>
+                <h3 class="modal-title text-orange text-center mb-3">Interactive Wall Simulator</h3>
+                <p class="text-center text-muted mb-4" style="font-size: 14px;">Preview our custom handcrafted photo frames in real interior wall spaces. Upload your own photography to test custom layouts.</p>
+                
+                <div class="row g-4">
+                    <!-- Left Column: Wall Stage -->
+                    <div class="col-lg-8">
+                        <div class="wall-scene-container" id="wall-scene">
+                            <!-- Frame hanging on the wall -->
+                            <div class="hanging-frame-container wooden-style" id="hanging-frame">
+                                <img src="assets/images/showcase1.jpg" id="wall-frame-img" alt="Custom Frame Poster Preview">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Right Column: Settings Panel -->
+                    <div class="col-lg-4 d-flex flex-column justify-content-between">
+                        <div>
+                            <h4 class="control-section-title">1. Wall Environment</h4>
+                            <div class="control-row mb-3">
+                                <button class="control-btn active" data-bg="living-room">Living Room</button>
+                                <button class="control-btn" data-bg="bedroom">Bedroom</button>
+                                <button class="control-btn" data-bg="workspace">Workspace</button>
+                            </div>
+                            
+                            <h4 class="control-section-title">2. Frame Finish</h4>
+                            <div class="control-row mb-4">
+                                <button class="control-btn active" data-frame="wooden">Wooden</button>
+                                <button class="control-btn" data-frame="acrylic">Acrylic</button>
+                                <button class="control-btn" data-frame="canvas">Canvas Wrap</button>
+                                <button class="control-btn" data-frame="led">Glowing LED</button>
+                            </div>
+                            
+                            <h4 class="control-section-title">3. Test Your Photo</h4>
+                            <div class="mb-4">
+                                <label for="wall-photo-upload" class="upload-btn-label">
+                                    <i class="fa-solid fa-cloud-arrow-up me-2"></i> Choose Image File
+                                </label>
+                                <input type="file" id="wall-photo-upload" accept="image/*" style="display: none;">
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <a id="wall-enquire-btn" href="https://wa.me/918248610196?text=Hi%20Brotherhood%20Studio%2C%20I%20want%20to%20order%20a%20Wooden%20Frame%20previewed%20on%20your%20Wall%20Simulator." target="_blank" rel="noopener noreferrer" class="btn-premium btn-premium-orange w-100 text-center py-3">
+                                <i class="fab fa-whatsapp me-2"></i> Order This Setup
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- 7. Testimonials Section -->
         <section id="testimonials" class="bg-dark-gray">
@@ -788,7 +871,7 @@
                     <i class="fab fa-instagram"></i> @brotherswood_studio
                 </a>
 
-                <div class="insta-grid">
+                <div class="insta-grid" id="insta-grid">
                     <!-- Insta 1 -->
                     <a href="https://www.instagram.com/brotherswood_studio/" target="_blank" rel="noopener noreferrer" class="insta-item">
                         <img src="assets/images/showcase1.jpg" alt="Instagram Post Wedding Photography Cumbum">

@@ -39,6 +39,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 12. PWA Service Worker Registration
     initServiceWorker();
+
+    // 13. Dynamic Instagram Feed
+    initInstagramFeed();
+
+    // 14. Interactive Wall Previewer Modal
+    initWallPreviewer();
+
+    // 15. Analytics Clicks Tracking
+    initAnalyticsTracking();
 });
 
 /* =========================================================================
@@ -1073,4 +1082,215 @@ function initServiceWorker() {
                 });
         });
     }
+}
+
+/* =========================================================================
+ * 13. Dynamic Instagram Feed (Phase 2, Point 2)
+ * ========================================================================= */
+function initInstagramFeed() {
+    const grid = document.getElementById('insta-grid');
+    if (!grid) return;
+
+    // Secure token configuration pattern
+    const ACCESS_TOKEN = window.INSTAGRAM_ACCESS_TOKEN || ''; 
+
+    if (!ACCESS_TOKEN) {
+        console.log("Instagram access token not configured. Using static fallback grid.");
+        return;
+    }
+
+    const url = `https://graph.instagram.com/me/media?fields=id,media_type,media_url,permalink,thumbnail_url,caption&limit=6&access_token=${ACCESS_TOKEN}`;
+
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (data && data.data && data.data.length > 0) {
+                grid.innerHTML = '';
+                data.data.forEach(post => {
+                    const mediaUrl = post.media_type === 'VIDEO' ? (post.thumbnail_url || post.media_url) : post.media_url;
+                    const captionText = post.caption ? post.caption.substring(0, 100) + '...' : 'View on Instagram';
+                    
+                    const item = document.createElement('a');
+                    item.href = post.permalink;
+                    item.target = '_blank';
+                    item.rel = 'noopener noreferrer';
+                    item.className = 'insta-item';
+                    
+                    item.innerHTML = `
+                        <img src="${mediaUrl}" alt="${escapeHtml(captionText)}">
+                        <div class="insta-overlay">
+                            <i class="fab fa-instagram"></i>
+                            <span>View Post</span>
+                        </div>
+                    `;
+                    grid.appendChild(item);
+                });
+            }
+        })
+        .catch(err => {
+            console.warn("Failed to fetch Instagram Graph API feed, using fallback grid:", err);
+        });
+}
+
+function escapeHtml(text) {
+    return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+/* =========================================================================
+ * 14. Interactive Wall Previewer Modal (Phase 2, Point 2)
+ * ========================================================================= */
+function initWallPreviewer() {
+    const openBtn = document.getElementById('open-wall-preview-btn');
+    const closeBtn = document.getElementById('close-wall-modal-btn');
+    const modal = document.getElementById('wall-preview-modal');
+    
+    if (!openBtn || !closeBtn || !modal) return;
+    
+    const wallScene = document.getElementById('wall-scene');
+    const hangingFrame = document.getElementById('hanging-frame');
+    const frameImg = document.getElementById('wall-frame-img');
+    const fileUpload = document.getElementById('wall-photo-upload');
+    const enquireBtn = document.getElementById('wall-enquire-btn');
+    
+    let activeBg = 'living-room';
+    let activeFrame = 'wooden';
+    
+    const bgUrls = {
+        'living-room': 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=80',
+        'bedroom': 'https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&w=1200&q=80',
+        'workspace': 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=1200&q=80'
+    };
+    
+    // Open Modal
+    openBtn.addEventListener('click', () => {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden'; 
+        if (typeof gtag !== 'undefined') {
+            gtag('event', 'open_wall_previewer');
+        }
+    });
+    
+    // Close Modal
+    closeBtn.addEventListener('click', () => {
+        modal.style.display = 'none';
+        document.body.style.overflow = ''; 
+    });
+    
+    // Close on overlay click
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.style.display = 'none';
+            document.body.style.overflow = '';
+        }
+    });
+    
+    // Background changes
+    const bgButtons = modal.querySelectorAll('[data-bg]');
+    bgButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            bgButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            activeBg = btn.getAttribute('data-bg');
+            if (bgUrls[activeBg]) {
+                wallScene.style.backgroundImage = `url('${bgUrls[activeBg]}')`;
+            }
+            updateWhatsAppLink();
+            
+            if (typeof gtag !== 'undefined') {
+                gtag('event', 'wall_previewer_change_bg', { 'environment': activeBg });
+            }
+        });
+    });
+    
+    // Frame finish changes
+    const frameButtons = modal.querySelectorAll('[data-frame]');
+    frameButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            frameButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            activeFrame = btn.getAttribute('data-frame');
+            
+            // Remove previous classes
+            hangingFrame.className = 'hanging-frame-container';
+            
+            // Add selected style class
+            hangingFrame.classList.add(`${activeFrame}-style`);
+            
+            updateWhatsAppLink();
+            
+            if (typeof gtag !== 'undefined') {
+                gtag('event', 'wall_previewer_change_frame', { 'frame_type': activeFrame });
+            }
+        });
+    });
+    
+    // Photo upload handler
+    if (fileUpload) {
+        fileUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    frameImg.src = event.target.result;
+                    if (typeof gtag !== 'undefined') {
+                        gtag('event', 'wall_previewer_custom_upload');
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+    
+    // Update WhatsApp link dynamic message
+    function updateWhatsAppLink() {
+        const text = encodeURIComponent(`Hi Brotherhood Studio, I would like to order a Custom Frame. Configuration:\n- Frame Type: ${activeFrame.toUpperCase()}\n- Preview Environment: ${activeBg.toUpperCase()}\n\nPlease guide me on sizes and pricing!`);
+        enquireBtn.href = `https://wa.me/918248610196?text=${text}`;
+    }
+    
+    updateWhatsAppLink();
+}
+
+/* =========================================================================
+ * 15. Analytics Clicks Tracking (Phase 5, Point 2)
+ * ========================================================================= */
+function initAnalyticsTracking() {
+    if (typeof gtag === 'undefined') return;
+
+    // Track all WhatsApp links
+    const whatsappLinks = document.querySelectorAll('a[href*="wa.me"]');
+    whatsappLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            gtag('event', 'whatsapp_click', {
+                'link_text': link.innerText.trim(),
+                'destination': link.getAttribute('href')
+            });
+        });
+    });
+
+    // Track frame Customizer clicks
+    const customizerSelectorBtns = document.querySelectorAll('.frame-selector-btn');
+    customizerSelectorBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            gtag('event', 'customizer_select_material', {
+                'material': btn.getAttribute('data-frame-type')
+            });
+        });
+    });
+
+    // Track phone link clicks
+    const phoneLinks = document.querySelectorAll('a[href^="tel:"]');
+    phoneLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            gtag('event', 'phone_call_click', {
+                'number': link.getAttribute('href')
+            });
+        });
+    });
 }
