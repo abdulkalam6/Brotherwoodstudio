@@ -142,33 +142,21 @@ function initSmoothScroll() {
     if (typeof Lenis === 'undefined') return null;
 
     const lenis = new Lenis({
-        duration: 1.2,
-        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-        orientation: 'vertical',
-        gestureOrientation: 'vertical',
+        lerp: 0.1, // Buttery smooth responsive scrolling
         smoothWheel: true,
-        wheelMultiplier: 1,
         smoothTouch: false,
-        touchMultiplier: 2,
-        infinite: false,
     });
 
-    // Sync ScrollTrigger with Lenis
-    if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+    // Update ScrollTrigger when Lenis scrolls
+    if (typeof ScrollTrigger !== 'undefined') {
         lenis.on('scroll', ScrollTrigger.update);
+    }
 
-        gsap.ticker.add((time) => {
-            lenis.raf(time * 1000);
-        });
-
-        gsap.ticker.lagSmoothing(0);
-    } else {
-        function raf(time) {
-            lenis.raf(time);
-            requestAnimationFrame(raf);
-        }
+    function raf(time) {
+        lenis.raf(time);
         requestAnimationFrame(raf);
     }
+    requestAnimationFrame(raf);
 
     // Scroll to section links smoothly
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
@@ -202,6 +190,53 @@ function initNavbarScroll() {
         } else {
             navbar.classList.remove('scrolled');
         }
+    });
+
+    // ScrollSpy to update active nav links
+    const navLinks = document.querySelectorAll('.nav-link-premium');
+    const sections = document.querySelectorAll('section[id], header[id]');
+
+    function updateActiveNavLink() {
+        let currentSectionId = 'hero';
+        const scrollPosition = window.scrollY + 120; // offset of navbar
+
+        sections.forEach(section => {
+            const sectionTop = section.offsetTop;
+            const sectionHeight = section.offsetHeight;
+            const id = section.getAttribute('id');
+            
+            if (scrollPosition >= sectionTop && scrollPosition < sectionTop + sectionHeight) {
+                currentSectionId = id;
+            }
+        });
+
+        // Fallbacks for top and bottom of page
+        if (window.scrollY < 100) {
+            currentSectionId = 'hero';
+        }
+        if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 60) {
+            currentSectionId = 'contact';
+        }
+
+        navLinks.forEach(link => {
+            const href = link.getAttribute('href');
+            if (href === `#${currentSectionId}`) {
+                link.classList.add('active');
+            } else {
+                link.classList.remove('active');
+            }
+        });
+    }
+
+    window.addEventListener('scroll', updateActiveNavLink);
+    window.addEventListener('load', updateActiveNavLink);
+    updateActiveNavLink();
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            navLinks.forEach(l => l.classList.remove('active'));
+            link.classList.add('active');
+        });
     });
 }
 
@@ -630,6 +665,17 @@ function initThreeHeroCamera() {
         pointLight.position.set(-3, -3, 3);
         scene.add(pointLight);
 
+        // Track if canvas is visible on screen to save performance
+        let isHeroCanvasVisible = true;
+        if (typeof IntersectionObserver !== 'undefined') {
+            const heroObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    isHeroCanvasVisible = entry.isIntersecting;
+                });
+            }, { threshold: 0.05 });
+            heroObserver.observe(canvas);
+        }
+
         // Animation loop
         const clock = new THREE.Clock();
         
@@ -638,6 +684,7 @@ function initThreeHeroCamera() {
         let targetRotY = -0.4;
         
         window.addEventListener('mousemove', (e) => {
+            if (!isHeroCanvasVisible) return;
             // Normalized coordinates (-1 to 1)
             const x = (e.clientX / window.innerWidth) * 2 - 1;
             const y = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -651,6 +698,8 @@ function initThreeHeroCamera() {
 
         function animate() {
             requestAnimationFrame(animate);
+
+            if (!isHeroCanvasVisible) return;
 
             const elapsedTime = clock.getElapsedTime();
 
@@ -911,9 +960,22 @@ function initThreeFrameCustomizer() {
             });
         });
 
+        // Track if canvas is visible on screen to save performance
+        let isFrameCanvasVisible = true;
+        if (typeof IntersectionObserver !== 'undefined') {
+            const frameObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    isFrameCanvasVisible = entry.isIntersecting;
+                });
+            }, { threshold: 0.05 });
+            frameObserver.observe(canvas);
+        }
+
         // Render loop
         function animate() {
             requestAnimationFrame(animate);
+
+            if (!isFrameCanvasVisible) return;
 
             // Auto floating rotation if user is not actively dragging
             if (!isDragging) {
